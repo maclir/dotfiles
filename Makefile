@@ -5,7 +5,7 @@
 PACKAGES := $(filter-out direnv/ bin/,$(sort $(dir $(wildcard */))))
 DIRENV_FILES := $(shell find direnv -name '.envrc' 2>/dev/null)
 
-.PHONY: install uninstall update pull bootstrap direnv brew dump-brew
+.PHONY: install uninstall update pull bootstrap direnv brew dump-brew test
 
 install:
 	stow -t ~ $(PACKAGES)
@@ -36,3 +36,6 @@ brew:
 
 dump-brew:
 	brew bundle dump --force --describe --file ./Brewfile
+
+test:
+	./tests/smoke.sh

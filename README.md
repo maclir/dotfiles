@@ -43,7 +43,9 @@ These can't be automated:
 5. Restore GPG keys if signing commits
 6. Sign in to:
    - `gcloud auth login` and `gcloud auth application-default login`
-   - `gh auth login` (and `gh auth login --hostname ghe.spotify.net` for work)
+   - Work GitHub: `cd ~/code/work && gh auth login --hostname ghe.spotify.net`
+   - Personal GitHub: `cd ~/code/personal && gh auth login --hostname github.com`
+   - Verify each account from its directory with `gh auth status`
    - SDKMAN (`sdk install java`, `sdk install kotlin` as needed)
 7. Install GUI apps not covered by the Brewfile
 
@@ -70,7 +72,7 @@ These can't be automated:
 ├── shell/       → ~/.profile, ~/.zshrc, ~/.zprofile, ~/.bash_profile, ~/.env.sh.example
 ├── vim/         → ~/.vimrc, ~/.vim/
 ├── gitignore/   → ~/.config/git/ignore
-├── agent-deck/  → ~/.agent-deck/config.toml
+├── agent-deck/  → ~/.agent-deck/ (config plus the direnv environment bridge)
 ├── claude/      → ~/.claude/, ~/.claude-work/ (settings.json, CLAUDE.md)
 └── direnv/      → symlinked into ~/code/{work,personal}/.envrc by `make direnv`
 ```
