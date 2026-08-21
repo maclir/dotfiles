@@ -7,6 +7,10 @@ mcp_default_scope = ""
 
 [tools]
 
+[tools.antigravity]
+  command = "direnv exec . agy"
+  icon = "🪐"
+
 [mcps]
 
 [plugins]
