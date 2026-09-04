@@ -5,13 +5,14 @@
 PACKAGES := $(filter-out direnv/ bin/ agent-config/ agent-skills/,$(sort $(dir $(wildcard */))))
 DIRENV_FILES := $(shell find direnv -name '.envrc' 2>/dev/null)
 AGENT_POLICY := $(CURDIR)/agent-config/AGENTS.md
+CLAUDE_IMPORT := $(CURDIR)/agent-config/CLAUDE.md
 AGENT_HOOK := $(CURDIR)/agent-config/block-git-push.py
 AGENT_RULES := $(CURDIR)/agent-config/no-push.rules
 AGENT_SKILL := $(CURDIR)/agent-skills/maintain-agent-instructions
-AGENT_POLICY_ROOTS := $(HOME)/.claude-work $(HOME)/.claude-personal $(HOME)/.codex-work $(HOME)/.codex-personal
-CLAUDE_PROFILE_ROOTS := $(HOME)/.claude-work $(HOME)/.claude-personal
-CODEX_PROFILE_ROOTS := $(HOME)/.codex-work $(HOME)/.codex-personal
-AGENT_SKILL_ROOTS := $(HOME)/.claude-work/skills $(HOME)/.claude-personal/skills $(HOME)/.codex-work/skills $(HOME)/.codex-personal/skills
+AGENT_POLICY_ROOTS := $(HOME)/.claude $(HOME)/.claude-work $(HOME)/.claude-personal $(HOME)/.codex $(HOME)/.codex-work $(HOME)/.codex-personal
+CLAUDE_PROFILE_ROOTS := $(HOME)/.claude $(HOME)/.claude-work $(HOME)/.claude-personal
+CODEX_PROFILE_ROOTS := $(HOME)/.codex $(HOME)/.codex-work $(HOME)/.codex-personal
+AGENT_SKILL_ROOTS := $(addsuffix /skills,$(CLAUDE_PROFILE_ROOTS) $(CODEX_PROFILE_ROOTS))
 
 .PHONY: install uninstall update pull bootstrap direnv agent-skills brew dump-brew test
 
@@ -48,6 +49,7 @@ agent-skills:
 	@for root in $(CLAUDE_PROFILE_ROOTS); do \
 	  mkdir -p $$root/hooks; \
 	  chmod go-rwx $$root/hooks; \
+	  ln -snf $(CLAUDE_IMPORT) $$root/CLAUDE.md; \
 	  ln -snf $(AGENT_HOOK) $$root/hooks/block-git-push.py; \
 	done
 	@for root in $(CODEX_PROFILE_ROOTS); do \

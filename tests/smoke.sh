@@ -55,4 +55,18 @@ chmod +x "$test_root/bin/direnv"
   assert_equal "example.test" "$GH_HOST" "agent-deck GH_HOST"
 )
 
+agent_home="$test_root/agent-home"
+HOME="$agent_home" make -s -C "$repo_root" agent-skills
+for root in .claude .claude-work .claude-personal .codex .codex-work .codex-personal; do
+  assert_equal "$repo_root/agent-config/AGENTS.md" "$(readlink "$agent_home/$root/AGENTS.md")" "$root policy"
+  assert_equal "$repo_root/agent-skills/maintain-agent-instructions" "$(readlink "$agent_home/$root/skills/maintain-agent-instructions")" "$root skill"
+done
+for root in .claude .claude-work .claude-personal; do
+  assert_equal "$repo_root/agent-config/CLAUDE.md" "$(readlink "$agent_home/$root/CLAUDE.md")" "$root Claude import"
+  assert_equal "$repo_root/agent-config/block-git-push.py" "$(readlink "$agent_home/$root/hooks/block-git-push.py")" "$root Claude push hook"
+done
+for root in .codex .codex-work .codex-personal; do
+  assert_equal "$repo_root/agent-config/no-push.rules" "$(readlink "$agent_home/$root/rules/no-push.rules")" "$root Codex push rule"
+done
+
 printf 'All smoke tests passed.\n'
