@@ -18,11 +18,31 @@ NAMES = {
     "CLAUDE.local.md",
     "SKILL.md",
 }
+CONFIG_NAMES = {
+    ".mcp.json",
+    "mcp.json",
+    "settings.json",
+    "settings.local.json",
+}
+AGENT_ROOTS = {
+    ".agent",
+    ".agents",
+    ".claude",
+    ".claude-plugin",
+    ".codex",
+    ".cursor",
+    ".gemini",
+    "agent-config",
+    "agent-skills",
+}
+PROFILE_DIRS = {"agents", "commands", "hooks", "memory", "plugins", "rules", "skills", "workflows"}
+TEXT_SUFFIXES = {".json", ".md", ".py", ".rules", ".sh", ".toml", ".ts", ".yaml", ".yml"}
 SKIP_DIRS = {
     ".git",
     ".idea",
     ".venv",
     ".vscode",
+    ".worktrees",
     "dist",
     "node_modules",
     "vendor",
@@ -32,30 +52,72 @@ SECRET_PATTERNS = {
     "Slack webhook": re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/_-]+"),
     "GitHub token": re.compile(r"\b(?:gh[opsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"),
     "assigned secret": re.compile(
-        r"(?i)\b(?:api[_-]?key|password|passwd|secret|token)\b\s*[:=]\s*[\"']?(?!\$\{|<|example|redacted|replace|your[-_ ])[A-Za-z0-9+/=_-]{12,}"
+        r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z][A-Za-z0-9]*[_-])*"
+        r"(?:api[_-]?key|authorization|password|passwd|secret|token)"
+        r"[\s\"']*[:=]\s*[\"']?(?:bearer\s+)?"
+        r"(?!\$\{|<|example|redacted|replace|your[-_ ])[A-Za-z0-9+/=_-]{12,}"
     ),
 }
-ABSOLUTE_HOME = re.compile(r"(?:/Users/[^/\s]+|/home/[^/\s]+)(?:/[^\s)`'\"]*)?")
+ABSOLUTE_HOME = re.compile(
+    r"(?:/" r"Users/[^/\s]+|/" r"home/[^/\s]+)(?:/[^\s)`'\"]*)?"
+)
 MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 IMPORT_LINE = re.compile(r"^\s*@([^\s]+)\s*$", re.MULTILINE)
 
 
 def instruction_files(root: Path) -> list[Path]:
     if root.is_file():
-        return [root]
-    files: list[Path] = []
-    for path in root.rglob("*"):
-        if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
+        files = [root]
+    else:
+        files = []
+        profile_root = root.name.startswith((".claude", ".codex"))
+        skill_root = (root / "SKILL.md").is_file()
+        for path in root.rglob("*"):
+            if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
+                continue
+            relative = path.relative_to(root)
+            if (
+                path.name in NAMES
+                or path.name in CONFIG_NAMES
+                or path.suffix == ".rules"
+                or (
+                    path.name == "config.toml"
+                    and (profile_root or ".codex" in relative.parts)
+                )
+            ):
+                files.append(path)
+            elif path.suffix == ".md" and "memory" in relative.parts:
+                files.append(path)
+            elif path.suffix in TEXT_SUFFIXES and (
+                skill_root
+                or any(marker in relative.parts for marker in AGENT_ROOTS)
+                or (profile_root and any(marker in relative.parts for marker in PROFILE_DIRS))
+            ):
+                files.append(path)
+
+    # Imports may target ordinary Markdown files outside a conventional agent
+    # directory. Validate those files too instead of checking existence only.
+    discovered = set(files)
+    queue = list(files)
+    while queue:
+        path = queue.pop()
+        if path.suffix != ".md":
             continue
-        relative = path.relative_to(root)
-        if path.name in NAMES:
-            files.append(path)
-        elif path.suffix == ".md" and any(
-            marker in relative.parts
-            for marker in ("rules", "commands", "workflows")
-        ):
-            files.append(path)
-    return sorted(files)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for raw_target in IMPORT_LINE.findall(text):
+            target = local_target(path, raw_target)
+            if (
+                target is not None
+                and target.is_file()
+                and target.suffix.lower() in TEXT_SUFFIXES
+                and target not in discovered
+            ):
+                discovered.add(target)
+                queue.append(target)
+    return sorted(discovered)
 
 
 def local_target(path: Path, raw: str) -> Path | None:
@@ -107,9 +169,9 @@ def main() -> int:
             warnings.append(f"{path}: not UTF-8 text")
             continue
 
-        lines = text.count("\n") + bool(text)
+        lines = len(text.splitlines())
         limit = 500 if path.name == "SKILL.md" else 200
-        if lines > limit:
+        if path.suffix == ".md" and lines > limit:
             warnings.append(f"{path}: {lines} lines exceeds the {limit}-line review threshold")
 
         for label, pattern in SECRET_PATTERNS.items():
@@ -136,17 +198,18 @@ def main() -> int:
             if text.strip() != "@AGENTS.md":
                 warnings.append(f"{path}: duplicate scope; prefer a single @AGENTS.md import")
 
-        for raw_target in IMPORT_LINE.findall(text):
-            target = local_target(path, raw_target)
-            if target is not None and not target.exists():
-                errors.append(f"{path}: broken import @{raw_target}")
-        for raw_target in MARKDOWN_LINK.findall(text):
-            target = local_target(path, raw_target)
-            if target is not None and not target.exists():
-                errors.append(f"{path}: broken local link {raw_target}")
+        if path.suffix == ".md":
+            for raw_target in IMPORT_LINE.findall(text):
+                target = local_target(path, raw_target)
+                if target is not None and not target.exists():
+                    errors.append(f"{path}: broken import @{raw_target}")
+            for raw_target in MARKDOWN_LINK.findall(text):
+                target = local_target(path, raw_target)
+                if target is not None and not target.exists():
+                    errors.append(f"{path}: broken local link {raw_target}")
 
         normalized = "\n".join(line.rstrip() for line in text.strip().splitlines())
-        if normalized:
+        if normalized and normalized != "@AGENTS.md":
             digests[hashlib.sha256(normalized.encode()).hexdigest()].append(path)
 
     for paths in digests.values():

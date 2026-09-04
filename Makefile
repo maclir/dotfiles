@@ -71,5 +71,5 @@ dump-brew:
 
 test:
 	./tests/smoke.sh
-	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_block_git_push.py
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
 	python3 agent-skills/maintain-agent-instructions/scripts/validate_agent_instructions.py --strict agent-skills/maintain-agent-instructions

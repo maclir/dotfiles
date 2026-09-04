@@ -9,17 +9,22 @@ Keep the effective instruction set small, current, and unambiguous.
 
 ## Workflow
 
-1. Fetch the current official OpenAI documentation for `AGENTS.md`, rules, and skills, plus the current Anthropic documentation for `CLAUDE.md`, rules, memory, and skills. Prefer primary documentation over remembered conventions.
-2. Inventory every effective instruction layer from the user profile through the current path. Include imported files, enabled memory, hooks, permissions, and MCP configuration. Distinguish always-loaded material from on-demand material.
+1. Check the current official [OpenAI Codex documentation](https://developers.openai.com/codex/guides/agents-md) for `AGENTS.md`, rules, and skills, plus the current [Anthropic Claude Code documentation](https://code.claude.com/docs/en/memory) for `CLAUDE.md`, rules, memory, and skills. Follow links from those entry points because feature URLs change. If live documentation is unavailable, use installed tool documentation and state that currency was not verified.
+2. Inventory every effective instruction layer from the user profile through the current path:
+   - Resolve `CODEX_HOME` and `CLAUDE_CONFIG_DIR`; do not assume the default home directories.
+   - Follow each tool's documented loading order, imports, overrides, and path-scoped rules. Treat additive instructions as conflicts until reconciled.
+   - Include enabled memory, agent definitions, hooks, permissions, plugins, and MCP configuration.
+   - List filenames, configuration keys, and capability names without printing credential values or private memory content.
+   - Distinguish always-loaded material from on-demand material.
 3. Assign each item to one place:
    - User or project-root instructions: stable rules that apply to nearly every task in that scope.
    - Nested rules: stable constraints that apply only to matching paths.
-   - Skills or commands: occasional multi-step procedures.
+   - Skills or agent/slash commands: occasional multi-step procedures.
    - Reference documentation: architecture, product knowledge, examples, and operational detail consulted only when relevant.
    - Memory: a small durable fact that is not better represented by source, tests, configuration, or documentation.
 4. Remove duplication and conflicts. Use `AGENTS.md` as the canonical cross-agent project file. When Claude needs the same content, make `CLAUDE.md` contain only `@AGENTS.md`.
 5. Write direct, imperative, verifiable bullets. Keep root guidance well below 200 lines and aim for fewer than 80. Include only information whose absence is likely to cause a real mistake.
-6. Run `scripts/validate_agent_instructions.py` against the changed scope, then run its required project validation.
+6. Run `scripts/validate_agent_instructions.py` against the changed scope. This checks instruction hygiene only; afterward run the repository's authoritative validation command, normally `make test`.
 
 ## Keep
 
