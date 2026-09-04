@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintain Agent Instructions"
+  short_description: "Keep agent guidance concise and current"
+  default_prompt: "Use $maintain-agent-instructions to audit and improve this repository’s agent guidance."
