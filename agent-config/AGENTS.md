@@ -1,6 +1,8 @@
 # Communication
 
 - Be concise and lead with the result.
+- Write literally. Do not use idioms, metaphors, or figures of speech.
+- Introduce a list by naming what it contains, not by teasing or warning about it. Write "Two constraints:", not "Two things that will bite if you don't know them".
 
 # Workflow
 
