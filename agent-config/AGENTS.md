@@ -13,3 +13,9 @@
 # Agent instructions
 
 - Use the `maintain-agent-instructions` skill when creating or changing agent instructions.
+
+# Google Cloud authentication
+
+- Treat `CLOUDSDK_CONFIG` and `GOOGLE_APPLICATION_CREDENTIALS` as the selected work or personal profile. Before a Google Cloud operation, inspect repository-specific setup such as the `Makefile`; explicit repository credentials override the ambient profile.
+- For non-interactive authenticated `gcloud` resource operations, set `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` to the resolved `GOOGLE_APPLICATION_CREDENTIALS` file so Cloud SDK uses ADC instead of its separate CLI token store. Do not apply this override to authentication-management commands.
+- Never print access tokens. A Cloud SDK CLI refresh prompt does not establish that the user is unauthenticated; verify the intended ADC path directly before reporting an authentication problem.
