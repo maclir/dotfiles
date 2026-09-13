@@ -20,9 +20,6 @@ export GO111MODULE=on
 #FZF
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 
-# JAVA_HOME via macOS java_home selector; SDKMAN/.zshrc may override
-export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null)"
-
 # Don't save duplicates in bash history
 export HISTCONTROL=erasedups
 
@@ -72,11 +69,3 @@ ghq-cd () {
     echo 'usage: ghq-cd $repo'
     return 1
 }
-
-export BASH_COMPLETION_COMPAT_DIR="$HOMEBREW_PREFIX/etc/bash_completion.d"
-[[ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]] && . "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
-
-# nvm
-export NVM_DIR="$HOME/.nvm"
-[ -s "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" ] && \. "$HOMEBREW_PREFIX/opt/nvm/nvm.sh"  # This loads nvm
-[ -s "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm" ] && \. "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion

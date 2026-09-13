@@ -119,3 +119,33 @@ export SDKMAN_DIR="$HOME/.sdkman"
 export PATH="$HOME/.local/bin:$PATH"
 
 eval "$(direnv hook zsh)"
+
+# Tune's full interactive hooks initialize FNM even though NVM owns Node here.
+_tune_credentials="$HOME/Library/Application Support/spotify-tune/shell/credentials.sh"
+if [[ -r "$_tune_credentials" ]]; then
+	source "$_tune_credentials" interactive
+fi
+unset _tune_credentials
+
+export PATH="$HOME/.local/share/spotify-devtools/bin:$PATH"
+
+# NVM resolves installed versions slowly, so defer it until a Node command needs it.
+export NVM_DIR="$HOME/.nvm"
+_load_nvm() {
+	local nvm_script="$HOMEBREW_PREFIX/opt/nvm/nvm.sh"
+	if [[ ! -s "$nvm_script" ]]; then
+		print -u2 "nvm is not installed"
+		return 127
+	fi
+
+	unfunction nvm node npm npx corepack
+	source "$nvm_script" --no-use
+	nvm use --silent default >/dev/null || return
+	unfunction _load_nvm
+}
+
+nvm() { _load_nvm || return; nvm "$@"; }
+node() { _load_nvm || return; command node "$@"; }
+npm() { _load_nvm || return; command npm "$@"; }
+npx() { _load_nvm || return; command npx "$@"; }
+corepack() { _load_nvm || return; command corepack "$@"; }
