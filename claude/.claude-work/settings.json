@@ -1,5 +1,10 @@
 {
   "model": "opus[1m]",
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false
+  },
   "hooks": {
     "PreToolUse": [
       {

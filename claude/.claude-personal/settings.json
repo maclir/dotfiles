@@ -1,5 +1,10 @@
 {
   "model": "claude-opus-4-6",
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false
+  },
   "hooks": {
     "PreToolUse": [
       {
