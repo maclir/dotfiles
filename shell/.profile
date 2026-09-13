@@ -7,6 +7,11 @@ export PATH="$HOMEBREW_PREFIX/opt/python/libexec/bin:$HOMEBREW_PREFIX/bin:$HOMEB
 
 [ -f ~/.env.sh ] && . ~/.env.sh
 
+# Non-interactive tools need a stable Node path without sourcing slow NVM code.
+export NVM_DIR="$HOME/.nvm"
+export NVM_SYMLINK_CURRENT=true
+export PATH="$NVM_DIR/current/bin:$PATH"
+
 export ANDROID_LINT_INCLUDE_LDPI="true"
 export LC_ALL=en_US.UTF-8
 export LANG=en_US.UTF-8

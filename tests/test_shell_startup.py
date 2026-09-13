@@ -28,6 +28,8 @@ class ShellStartupTest(unittest.TestCase):
         self.assertNotIn("nvm.sh", profile)
         self.assertNotIn("bash_completion", profile)
         self.assertNotIn("java_home", profile)
+        self.assertIn('export NVM_SYMLINK_CURRENT=true', profile)
+        self.assertIn('export PATH="$NVM_DIR/current/bin:$PATH"', profile)
 
     def test_zshrc_defers_nvm_and_bypasses_tune_node_setup(self) -> None:
         zshrc = ZSHRC.read_text()

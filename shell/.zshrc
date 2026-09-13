@@ -130,7 +130,6 @@ unset _tune_credentials
 export PATH="$HOME/.local/share/spotify-devtools/bin:$PATH"
 
 # NVM resolves installed versions slowly, so defer it until a Node command needs it.
-export NVM_DIR="$HOME/.nvm"
 _load_nvm() {
 	local nvm_script="$HOMEBREW_PREFIX/opt/nvm/nvm.sh"
 	if [[ ! -s "$nvm_script" ]]; then
