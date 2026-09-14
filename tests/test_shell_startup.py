@@ -13,6 +13,11 @@ ZSHRC = ROOT / "shell" / ".zshrc"
 
 
 class ShellStartupTest(unittest.TestCase):
+    def test_git_completion_does_not_shadow_zsh_helper(self) -> None:
+        completion = ROOT / "shell" / ".oh-my-zsh" / "completions" / "_git_checkout"
+
+        self.assertFalse(completion.exists())
+
     def test_zsh_configuration_is_valid(self) -> None:
         result = subprocess.run(
             ["zsh", "-n", str(ROOT / "shell" / ".zprofile"), str(ZSHRC)],
