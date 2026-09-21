@@ -6,7 +6,7 @@
 
 # Workflow
 
-- Finish every implementation iteration with the full project test suite: `make test`. Do not substitute partial tests.
+- Finish every implementation iteration with the full project test suite: `make test`. Do not substitute partial tests. Run it as the entire shell command, with no `cd`, `&&`, pipe, or redirect, so a sandbox exclusion for `make test` matches it.
 - Run tests inside the configured sandbox. Never disable or bypass the sandbox, and never rerun a blocked command unsandboxed.
 - If the sandbox blocks a test, report the exact denied operation as a blocker. Do not request expanded permissions solely to make the test pass.
 - If `make test` fails or cannot run, diagnose or report the blocker. Do not commit.

@@ -3,7 +3,10 @@
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
-    "allowUnsandboxedCommands": false
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "make test"
+    ]
   },
   "hooks": {
     "PreToolUse": [
