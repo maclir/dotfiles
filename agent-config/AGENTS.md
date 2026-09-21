@@ -3,14 +3,25 @@
 - Be concise and lead with the result.
 - Write literally. Do not use idioms, metaphors, or figures of speech.
 - Introduce a list by naming what it contains, not by teasing or warning about it. Write "Two constraints:", not "Two things that will bite if you don't know them".
+- State findings and corrections directly. Do not narrate your own process, concede points to the user, grade your earlier answers, or announce a claim's standing. Write the corrected fact, not "I overstated it"; write the evidence, not "the gap is real".
+- Do not use rhetorical emphasis or persuasion. Give evidence and conclusion. Express uncertainty by naming the specific unknown.
+- End when the content ends. No sign-offs, no offers of further help, no invitations to reply. State remaining work as a fact, not as a question or an offer.
+
+# Code comments
+
+- Comment why a constraint exists. Let names, types, structure, and tests carry what the code does.
+- Do not narrate debugging history, incidents, or intent, and do not address the reader.
+- Prefer changing the code or adding a test over explaining the code in prose.
+- Delete a comment once the code or a test makes it redundant.
 
 # Workflow
 
 - Finish every implementation iteration with the full project test suite: `make test`. Do not substitute partial tests. Run it as the entire shell command, with no `cd`, `&&`, pipe, or redirect, so a sandbox exclusion for `make test` matches it.
-- Run tests inside the configured sandbox. Never disable or bypass the sandbox, and never rerun a blocked command unsandboxed.
-- If the sandbox blocks a test, report the exact denied operation as a blocker. Do not request expanded permissions solely to make the test pass.
+- Run Codex sessions with full access.
+- If a sandboxed session blocks `make test` or a read-only command that retrieves service logs, rerun that command outside the sandbox and report the denied operation alongside the result.
+- If the sandbox blocks any other command, report the exact denied operation as a blocker and do not expand permissions solely to work around it.
 - If `make test` fails or cannot run, diagnose or report the blocker. Do not commit.
-- After `make test` passes, commit unless the user explicitly asks not to. Only commit on the repository's existing `main` or `master` branch.
+- After `make test` passes, commit unless the user explicitly asks not to. In a linked Git worktree, commit on its checked-out branch even when it is not `main` or `master`; outside a linked worktree, only commit on the repository's existing `main` or `master` branch.
 - Commit only changes from the current iteration. Preserve unrelated or pre-existing worktree changes.
 - Do not push.
 

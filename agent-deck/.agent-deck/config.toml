@@ -40,8 +40,8 @@ mcp_default_scope = ""
 [codex]
   command = ""
   config_dir = ""
-  yolo_mode = false
-  env_file = ""
+  yolo_mode = true
+  env_file = "/Users/alirezap/.agent-deck/env/direnv-load.sh"
 
 [copilot]
   env_file = ""

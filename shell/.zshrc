@@ -115,14 +115,17 @@ if [ -f "$HOME/google-cloud-sdk/path.zsh.inc" ]; then . "$HOME/google-cloud-sdk/
 # The next line enables shell command completion for gcloud.
 if [ -f "$HOME/google-cloud-sdk/completion.zsh.inc" ]; then . "$HOME/google-cloud-sdk/completion.zsh.inc"; fi
 
-export JAVA_HOME="$(/usr/libexec/java_home -v 21 2>/dev/null)"
-
 #THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
 export SDKMAN_DIR="$HOME/.sdkman"
 [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
 export PATH="$HOME/.local/bin:$PATH"
 
 eval "$(direnv hook zsh)"
+
+if [[ -z "$JAVA_HOME" ]]; then
+	export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+	export PATH="$JAVA_HOME/bin:$PATH"
+fi
 
 # Tune's full interactive hooks initialize FNM even though NVM owns Node here.
 _tune_credentials="$HOME/Library/Application Support/spotify-tune/shell/credentials.sh"

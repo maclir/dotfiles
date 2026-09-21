@@ -1,13 +1,5 @@
 {
-  "model": "claude-opus-4-6",
-  "sandbox": {
-    "enabled": true,
-    "failIfUnavailable": true,
-    "allowUnsandboxedCommands": false,
-    "excludedCommands": [
-      "make test"
-    ]
-  },
+  "model": "claude-opus-5",
   "hooks": {
     "PreToolUse": [
       {
@@ -79,8 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "agent-deck hook-handler",
-            "async": true
+            "command": "agent-deck hook-handler"
           }
         ]
       }
@@ -101,7 +92,27 @@
     "gopls-lsp@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true
   },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "make test"
+    ],
+    "network": {
+      "allowMachLookup": [
+        "org.chromium.Chromium.MachPortRendezvousServer.*"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/Library/Caches",
+        "~/.cache/firebase",
+        "~/.config"
+      ]
+    }
+  },
   "effortLevel": "medium",
-  "skipDangerousModePermissionPrompt": true,
-  "autoMemoryEnabled": false
+  "autoMemoryEnabled": false,
+  "skipDangerousModePermissionPrompt": true
 }

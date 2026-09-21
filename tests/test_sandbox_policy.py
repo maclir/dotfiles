@@ -24,11 +24,16 @@ class SandboxPolicyTest(unittest.TestCase):
                 self.assertIs(sandbox["failIfUnavailable"], True)
                 self.assertIs(sandbox["allowUnsandboxedCommands"], False)
 
-    def test_agent_policy_prohibits_unsandboxed_test_retries(self) -> None:
+    def test_agent_policy_scopes_sandbox_retry_exceptions(self) -> None:
         policy = (ROOT / "agent-config" / "AGENTS.md").read_text()
 
-        self.assertIn("Never disable or bypass the sandbox", policy)
-        self.assertIn("never rerun a blocked command unsandboxed", policy)
+        self.assertIn("Run Codex sessions with full access", policy)
+        self.assertIn(
+            "blocks `make test` or a read-only command that retrieves service logs",
+            policy,
+        )
+        self.assertIn("If the sandbox blocks any other command", policy)
+        self.assertIn("do not expand permissions solely to work around it", policy)
 
 
 if __name__ == "__main__":
