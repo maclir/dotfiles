@@ -1,5 +1,9 @@
 export PATH=/opt/homebrew/bin:$PATH
 
+# Agent and nested terminal processes inherit these arrays. Keep their entries
+# unique so Oh My Zsh can reuse one stable completion cache.
+typeset -U path fpath
+
 
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:/usr/local/bin:$PATH
@@ -148,3 +152,5 @@ node() { _load_nvm || return; command node "$@"; }
 npm() { _load_nvm || return; command npm "$@"; }
 npx() { _load_nvm || return; command npx "$@"; }
 corepack() { _load_nvm || return; command corepack "$@"; }
+
+typeset -U path fpath

@@ -5,6 +5,11 @@ elif [ -x /usr/local/bin/brew ]; then
 fi
 export PATH="$HOMEBREW_PREFIX/opt/python/libexec/bin:$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
 
+if [ -d "$HOMEBREW_PREFIX/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home" ]; then
+	export JAVA_HOME="$HOMEBREW_PREFIX/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
+	export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
 [ -f ~/.env.sh ] && . ~/.env.sh
 
 # Non-interactive tools need a stable Node path without sourcing slow NVM code.

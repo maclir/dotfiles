@@ -33,6 +33,7 @@ class ShellStartupTest(unittest.TestCase):
         self.assertNotIn("nvm.sh", profile)
         self.assertNotIn("bash_completion", profile)
         self.assertNotIn("java_home", profile)
+        self.assertIn("openjdk@21", profile)
         self.assertIn('export NVM_SYMLINK_CURRENT=true', profile)
         self.assertIn('export PATH="$NVM_DIR/current/bin:$PATH"', profile)
 
@@ -41,6 +42,7 @@ class ShellStartupTest(unittest.TestCase):
 
         self.assertIn('source "$nvm_script" --no-use', zshrc)
         self.assertIn('source "$_tune_credentials" interactive', zshrc)
+        self.assertGreaterEqual(zshrc.count("typeset -U path fpath"), 2)
         self.assertNotIn("tune.sh' interactive", zshrc)
         self.assertNotIn("tune.sh' interactive_tail", zshrc)
         self.assertNotIn("export HENDRIX_API_KEY=", zshrc)
