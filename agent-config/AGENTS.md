@@ -29,6 +29,10 @@
 
 - Use the `maintain-agent-instructions` skill when creating or changing agent instructions.
 
+# Clipboard
+
+- When the user asks to copy text to the clipboard, write the exact text to the macOS clipboard, print that same text in the terminal so it is visible, and verify the clipboard contents with `pbpaste`.
+
 # Google Cloud authentication
 
 - Treat `CLOUDSDK_CONFIG` and `GOOGLE_APPLICATION_CREDENTIALS` as the selected work or personal profile. Before a Google Cloud operation, inspect repository-specific setup such as the `Makefile`; explicit repository credentials override the ambient profile.
