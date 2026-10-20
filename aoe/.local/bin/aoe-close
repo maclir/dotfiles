@@ -1,0 +1,69 @@
+#!/bin/sh
+# Usage: aoe-close [clear-command]
+# Returns to the aoe navigator, optionally types clear-command into the agent pane,
+# then stops the session.
+# Claude Code background jobs run without TMUX and TMUX_PANE, so the session and
+# pane are resolved from the conversation ID and the aoe tmux session name.
+set -u
+
+finish() {
+  aoe=$1 p=$2 i=$3 pane=$4 clear=${5:-}
+  # aoe refreshes its stored status and conversation ID several seconds after the
+  # hooks write them, so poll the hook files instead of `aoe session show`.
+  hooks=${AOE_HOOKS_DIR:-/tmp/aoe-hooks-$(id -u)}/$i
+  log() { echo "$(date +%T) [$$] $*"; }
+  conversation() { cat "$hooks"/session_id.* 2>/dev/null; }
+  wait_until() {
+    for n in $(seq 100); do eval "$1" && return 0; sleep 0.1; done
+    log "timed out: $1"
+  }
+  log "start p=$p i=$i pane=$pane clear=$clear"
+  wait_until '[ "$(cat "$hooks/status" 2>/dev/null)" != running ]'
+  if [ -n "$clear" ]; then
+    old=$(conversation)
+    log "sending $clear (conversation $old)"
+    tmux send-keys -t "$pane" "$clear" Enter
+    wait_until '[ -n "$(conversation)" ] && [ "$(conversation)" != "$old" ]'
+  fi
+  log "stopping"
+  "$aoe" session stop -p "$p" "$i"
+  log done
+}
+
+if [ "${1:-}" = --finish ]; then
+  shift
+  finish "$@"
+  exit
+fi
+
+self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+aoe=$(command -v aoe) || { echo "aoe not found"; exit 1; }
+if [ -n "${TMUX_PANE:-}" ]; then
+  s=$("$aoe" session current --json) || exit 1
+  i=$(printf '%s' "$s" | jq -r .id)
+else
+  # `aoe session current` needs TMUX_PANE; aoe's hooks record each agent
+  # conversation under the aoe session id instead.
+  hook=$(ls -d "${AOE_HOOKS_DIR:-/tmp/aoe-hooks-$(id -u)}"/*/session_id."${CLAUDE_CODE_SESSION_ID:-none}" 2>/dev/null | head -1)
+  if [ -n "$hook" ]; then
+    i=$(basename "$(dirname "$hook")")
+  else
+    # A Claude TUI in an aoe pane can show a background job, which the daemon
+    # runs under its own conversation ID in the pane's directory.
+    session=$(tmux list-panes -a -F '#{session_name}	#{pane_current_path}' |
+      awk -F'\t' -v d="$PWD" '$1 ~ /^aoe_/ && $2 == d { print $1 }' | sort -u)
+    case "$session" in
+      ''|*"
+"*) echo "no single aoe session in $PWD for conversation ${CLAUDE_CODE_SESSION_ID:-unknown}: ${session:-none}"
+         exit 1 ;;
+    esac
+    i=$("$aoe" list --all --json | jq -r --arg s "${session##*_}" '.[] | select(.id | startswith($s)) | .id')
+  fi
+fi
+p=$("$aoe" list --all --json | jq -r --arg i "$i" '.[] | select(.id == $i) | .profile')
+session=$(tmux list-sessions -F '#{session_name}' | grep -m1 -- "_$(printf '%s' "$i" | cut -c1-8)\$")
+[ -n "$session" ] || { echo "no tmux session for aoe session $i"; exit 1; }
+pane=${TMUX_PANE:-$(tmux display-message -p -t "$session:" '#{pane_id}')}
+tmux run-shell -b "'$self' --finish '$aoe' '$p' '$i' '$pane' '${1:-}' >>/tmp/aoe-close.log 2>&1"
+tmux detach-client -s "$session"
+echo closing
