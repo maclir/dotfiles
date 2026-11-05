@@ -91,7 +91,7 @@ cat <<'EOF'
        ~/code/personal/.gitconfig
        ~/go-workspace/src/work/.gitconfig
        ~/go-workspace/src/personal/.gitconfig
-  4. `direnv allow ~/code/work && direnv allow ~/code/personal`
+  4. `direnv allow ~/code/work && direnv allow ~/spotify && direnv allow ~/code/personal`
   5. Restore GPG keys for commit signing if used
   6. Sign in: gcloud auth login, gcloud auth application-default login
               gh auth login (and `gh auth login --hostname ghe.spotify.net` for work)

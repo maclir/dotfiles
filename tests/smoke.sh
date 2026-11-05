@@ -30,6 +30,15 @@ mkdir -p "$test_root/home" "$test_root/bin"
 (
   HOME="$test_root/home"
   export HOME
+  unset GH_CONFIG_DIR GH_HOST AGENT_OF_EMPIRES_PROFILE
+  . "$repo_root/direnv/spotify/.envrc"
+  assert_equal "$HOME/.config/gh-work" "$GH_CONFIG_DIR" "spotify GH_CONFIG_DIR"
+  assert_equal "work" "$AGENT_OF_EMPIRES_PROFILE" "spotify aoe profile"
+)
+
+(
+  HOME="$test_root/home"
+  export HOME
   unset GH_CONFIG_DIR GH_HOST
   . "$repo_root/direnv/code/personal/.envrc"
   assert_equal "$HOME/.config/gh-personal" "$GH_CONFIG_DIR" "personal GH_CONFIG_DIR"

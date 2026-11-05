@@ -39,7 +39,7 @@ These can't be automated:
    - `~/code/personal/.gitconfig` — personal email + signing key
    - `~/go-workspace/src/work/.gitconfig`
    - `~/go-workspace/src/personal/.gitconfig`
-4. `direnv allow ~/code/work && direnv allow ~/code/personal`
+4. `direnv allow ~/code/work && direnv allow ~/spotify && direnv allow ~/code/personal` (`~/spotify` reuses the work `.envrc` and git identity)
 5. Restore GPG keys if signing commits
 6. Sign in to:
    - `gcloud auth login` and `gcloud auth application-default login`

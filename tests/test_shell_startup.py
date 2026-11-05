@@ -37,14 +37,17 @@ class ShellStartupTest(unittest.TestCase):
         self.assertIn('export NVM_SYMLINK_CURRENT=true', profile)
         self.assertIn('export PATH="$NVM_DIR/current/bin:$PATH"', profile)
 
-    def test_zshrc_defers_nvm_and_bypasses_tune_node_setup(self) -> None:
+    def test_zshrc_defers_nvm_and_sources_tune_hooks_once(self) -> None:
         zshrc = ZSHRC.read_text()
 
         self.assertIn('source "$nvm_script" --no-use', zshrc)
-        self.assertIn('source "$_tune_credentials" interactive', zshrc)
         self.assertGreaterEqual(zshrc.count("typeset -U path fpath"), 2)
-        self.assertNotIn("tune.sh' interactive", zshrc)
-        self.assertNotIn("tune.sh' interactive_tail", zshrc)
+        # tune.sh loads credentials.sh itself; a separate source would load it twice.
+        self.assertNotIn("credentials.sh", zshrc)
+        self.assertIn("tune.sh' interactive\n", zshrc)
+        self.assertIn("tune.sh' interactive_tail\n", zshrc)
+        self.assertIn("__SPT_TUNE_INTERACTIVE_SOURCED", zshrc)
+        self.assertIn("__SPT_TUNE_INTERACTIVE_TAIL_SOURCED", zshrc)
         self.assertNotIn("export HENDRIX_API_KEY=", zshrc)
 
 

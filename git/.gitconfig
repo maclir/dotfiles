@@ -1,5 +1,8 @@
 [includeIf "gitdir:code/work/"]
     path = ~/code/work/.gitconfig
+# ~/spotify holds Spotify monorepos (e.g. ~/spotify/backend/master), a path Spotify's endpoint security treats as canonical.
+[includeIf "gitdir:~/spotify/"]
+    path = ~/code/work/.gitconfig
 [includeIf "gitdir:code/personal/"]
     path = ~/code/personal/.gitconfig
 [includeIf "gitdir:go-workspace/src/work/"]
@@ -84,3 +87,22 @@
 	pager = less --raw-control-chars
 [color]
 	ui = always
+[credential "https://github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://ghec-dr.spotify.net"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[url "https://ghec-dr.spotify.net/"]
+	insteadOf = https://spotify.ghe.com/
+	insteadOf = spotify@spotify.ghe.com:
+	insteadOf = ssh://spotify@spotify.ghe.com/
+[credential "https://spotify.ghe.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.spotify.ghe.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential

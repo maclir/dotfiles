@@ -127,13 +127,6 @@ if [[ -z "$JAVA_HOME" ]]; then
 	export PATH="$JAVA_HOME/bin:$PATH"
 fi
 
-# Tune's full interactive hooks initialize FNM even though NVM owns Node here.
-_tune_credentials="$HOME/Library/Application Support/spotify-tune/shell/credentials.sh"
-if [[ -r "$_tune_credentials" ]]; then
-	source "$_tune_credentials" interactive
-fi
-unset _tune_credentials
-
 export PATH="$HOME/.local/share/spotify-devtools/bin:$PATH"
 
 # NVM resolves installed versions slowly, so defer it until a Node command needs it.
@@ -157,3 +150,15 @@ npx() { _load_nvm || return; command npx "$@"; }
 corepack() { _load_nvm || return; command corepack "$@"; }
 
 typeset -U path fpath
+# >>> spotify-tune:shell >>>
+if [ -r '/Users/alirezap/Library/Application Support/spotify-tune/shell/tune.sh' ] && [ "${__SPT_TUNE_INTERACTIVE_SOURCED-}" != 1 ]; then
+  __SPT_TUNE_INTERACTIVE_SOURCED=1
+  . '/Users/alirezap/Library/Application Support/spotify-tune/shell/tune.sh' interactive
+fi
+# <<< spotify-tune:shell <<<
+# >>> spotify-tune:shell-tail >>>
+if [ -r '/Users/alirezap/Library/Application Support/spotify-tune/shell/tune.sh' ] && [ "${__SPT_TUNE_INTERACTIVE_TAIL_SOURCED-}" != 1 ]; then
+  __SPT_TUNE_INTERACTIVE_TAIL_SOURCED=1
+  . '/Users/alirezap/Library/Application Support/spotify-tune/shell/tune.sh' interactive_tail
+fi
+# <<< spotify-tune:shell-tail <<<
