@@ -18,12 +18,22 @@ finish() {
     log "timed out: $1"
   }
   log "start p=$p i=$i pane=$pane clear=$clear"
-  wait_until '[ "$(cat "$hooks/status" 2>/dev/null)" != running ]'
+  # Agents without aoe hooks (Xirp) write no status file, so give the agent time
+  # to end its turn before typing into the pane.
+  if [ -e "$hooks/status" ]; then
+    wait_until '[ "$(cat "$hooks/status" 2>/dev/null)" != running ]'
+  else
+    sleep 3
+  fi
   if [ -n "$clear" ]; then
     old=$(conversation)
     log "sending $clear (conversation $old)"
     tmux send-keys -t "$pane" "$clear" Enter
-    wait_until '[ -n "$(conversation)" ] && [ "$(conversation)" != "$old" ]'
+    if [ -e "$hooks/status" ]; then
+      wait_until '[ -n "$(conversation)" ] && [ "$(conversation)" != "$old" ]'
+    else
+      sleep 2
+    fi
   fi
   log "stopping"
   "$aoe" session stop -p "$p" "$i"
