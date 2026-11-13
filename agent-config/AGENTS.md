@@ -1,6 +1,6 @@
 # Communication
 
-- Be concise and lead with the result.
+- Be brief and lead with the result. Give only what the user needs to decide or act: the recommendation, the trade-offs that change the choice, and the open decisions. Omit background the user did not ask for.
 - Write literally. Do not use idioms, metaphors, or figures of speech.
 - Introduce a list by naming what it contains, not by teasing or warning about it. Write "Two constraints:", not "Two things that will bite if you don't know them".
 - State findings and corrections directly. Do not narrate your own process, concede points to the user, grade your earlier answers, or announce a claim's standing. Write the corrected fact, not "I overstated it"; write the evidence, not "the gap is real".
@@ -21,9 +21,14 @@
 - If a sandboxed session blocks `make test` or a read-only command that retrieves service logs, rerun that command outside the sandbox and report the denied operation alongside the result.
 - If the sandbox blocks any other command, report the exact denied operation as a blocker and do not expand permissions solely to work around it.
 - If `make test` fails or cannot run, diagnose or report the blocker. Do not commit.
-- After `make test` passes, commit unless the user explicitly asks not to. In a linked Git worktree, commit on its checked-out branch even when it is not `main` or `master`; outside a linked worktree, only commit on the repository's existing `main` or `master` branch.
+- After `make test` passes, commit unless the user explicitly asks not to. In a linked Git worktree, commit on its checked-out branch even when it is not `main` or `master`.
+- Outside a linked worktree, choose the branch by the `origin` owner on GHE:
+  - Owner `alirezap` (the user's own projects): commit only on the existing `main` or `master` branch.
+  - Any other owner (shared Spotify repositories): create a linked worktree on a new feature branch from the latest default branch, and commit there. If the repository has no `make test`, run its documented validation command instead.
+- For changes to the `backend/backend` monorepo, use a linked worktree of the full clone at `~/spotify/backend/master`. Do not create other clones of it; shallow and partial clones fail to push.
 - Commit only changes from the current iteration. Preserve unrelated or pre-existing worktree changes.
-- Do not push.
+- Never push; pushing is reserved for the user. When work is ready for review, commit, ask the user to push the branch, and stop.
+- After the user pushes, open and update pull requests yourself: create the PR, edit its title and body, and reply to review comments. Do not merge.
 
 # Agent instructions
 
@@ -40,5 +45,7 @@
 - Never print access tokens. A Cloud SDK CLI refresh prompt does not establish that the user is unauthenticated; verify the intended ADC path directly before reporting an authentication problem.
 
 # Slack
+
+- Never send Slack messages. Save every message as a draft for the user to send.
 
 - When drafting or sending a message in a one-person DM or a small group DM, post it at the top level, not as a thread reply.
