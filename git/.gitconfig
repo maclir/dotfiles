@@ -1,3 +1,7 @@
+# Personal key by default; the work includes below switch to the Spotify key.
+# It must precede the includes so theirs is the later, winning value.
+[core]
+	sshCommand = ssh -i ~/.ssh/id_maclir
 [includeIf "gitdir:code/work/"]
     path = ~/code/work/.gitconfig
 # ~/spotify holds Spotify monorepos (e.g. ~/spotify/backend/master), a path Spotify's endpoint security treats as canonical.
