@@ -77,5 +77,9 @@ done
 for root in .codex .codex-work .codex-personal; do
   assert_equal "$repo_root/agent-config/no-push.rules" "$(readlink "$agent_home/$root/rules/no-push.rules")" "$root Codex push rule"
 done
+for root in .gemini .gemini-work/.gemini .gemini-personal/.gemini; do
+  assert_equal "$repo_root/agent-config/AGENTS.md" "$(readlink "$agent_home/$root/GEMINI.md")" "$root Gemini policy"
+  assert_equal "$repo_root/agent-skills/maintain-agent-instructions" "$(readlink "$agent_home/$root/skills/maintain-agent-instructions")" "$root skill"
+done
 
 printf 'All smoke tests passed.\n'

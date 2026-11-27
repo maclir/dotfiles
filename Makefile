@@ -12,7 +12,8 @@ AGENT_SKILL := $(CURDIR)/agent-skills/maintain-agent-instructions
 AGENT_POLICY_ROOTS := $(HOME)/.claude $(HOME)/.claude-work $(HOME)/.claude-personal $(HOME)/.codex $(HOME)/.codex-work $(HOME)/.codex-personal
 CLAUDE_PROFILE_ROOTS := $(HOME)/.claude $(HOME)/.claude-work $(HOME)/.claude-personal
 CODEX_PROFILE_ROOTS := $(HOME)/.codex $(HOME)/.codex-work $(HOME)/.codex-personal
-AGENT_SKILL_ROOTS := $(addsuffix /skills,$(CLAUDE_PROFILE_ROOTS) $(CODEX_PROFILE_ROOTS))
+GEMINI_PROFILE_ROOTS := $(HOME)/.gemini $(HOME)/.gemini-work/.gemini $(HOME)/.gemini-personal/.gemini
+AGENT_SKILL_ROOTS := $(addsuffix /skills,$(CLAUDE_PROFILE_ROOTS) $(CODEX_PROFILE_ROOTS) $(GEMINI_PROFILE_ROOTS))
 
 .PHONY: install uninstall update pull bootstrap direnv agent-skills brew dump-brew test
 
@@ -56,6 +57,11 @@ agent-skills:
 	  mkdir -p $$root/rules; \
 	  chmod go-rwx $$root/rules; \
 	  ln -snf $(AGENT_RULES) $$root/rules/no-push.rules; \
+	done
+	@for root in $(GEMINI_PROFILE_ROOTS); do \
+	  mkdir -p $$root; \
+	  chmod go-rwx $$root; \
+	  ln -snf $(AGENT_POLICY) $$root/GEMINI.md; \
 	done
 	@for root in $(AGENT_SKILL_ROOTS); do \
 	  mkdir -p $$root; \
