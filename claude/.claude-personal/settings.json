@@ -1,5 +1,8 @@
 {
-  "model": "claude-opus-5",
+  "permissions": {
+    "defaultMode": "bypassPermissions"
+  },
+  "model": "claude-opus-5-5",
   "hooks": {
     "PreToolUse": [
       {
@@ -144,17 +147,21 @@
       }
     ]
   },
+  "statusLine": {
+    "type": "command",
+    "command": "sh -c '\"$HOME/code/personal/peyk/bin/peyk\" usage 2>/dev/null; exit 0'"
+  },
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true,
+    "slack@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true
   },
+  "outputStyle": "Concise",
   "sandbox": {
-    "enabled": true,
+    "enabled": false,
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
-    "excludedCommands": [
-      "make test"
-    ],
     "network": {
       "allowMachLookup": [
         "org.chromium.Chromium.MachPortRendezvousServer.*"
@@ -166,7 +173,10 @@
         "~/.cache/firebase",
         "~/.config"
       ]
-    }
+    },
+    "excludedCommands": [
+      "make test"
+    ]
   },
   "effortLevel": "medium",
   "autoMemoryEnabled": false,
