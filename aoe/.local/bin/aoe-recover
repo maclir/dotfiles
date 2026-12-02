@@ -1,0 +1,201 @@
+#!/bin/sh
+# Usage: aoe-recover (invoked by aoe [status_hooks] on_error)
+# Auto-restarts idle sessions whose tmux pane died from SIGTERM (143) or
+# SIGKILL (137), logs memory/process diagnostics for root-cause analysis,
+# and notifies peyk.
+set -u
+
+PATH="${PATH:-}:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH
+
+LOG_FILE="${AOE_RECOVER_LOG:-$HOME/.agent-of-empires/recover.log}"
+STATE_DIR="${AOE_RECOVER_STATE_DIR:-/tmp/aoe-recover-state-$(id -u)}"
+COOLDOWN_SECS="${AOE_RECOVER_COOLDOWN_SECS:-600}"
+DIAG_COOLDOWN_SECS=30
+PEYK_BIN="${PEYK_BIN:-$HOME/code/personal/peyk/bin/peyk}"
+
+# Detach immediately so aoe's status-hook runner never blocks or times out.
+if [ "${1:-}" != "--run" ]; then
+  self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+  mkdir -p "$(dirname "$LOG_FILE")"
+  nohup "$self" --run </dev/null >>"$LOG_FILE" 2>&1 &
+  exit 0
+fi
+
+ts() { date '+%Y-%m-%dT%H:%M:%S%z'; }
+log() { printf '%s [pid=%s] %s\n' "$(ts)" "$$" "$*"; }
+
+ping_peyk() {
+  if [ -x "$PEYK_BIN" ]; then
+    "$PEYK_BIN" ping >/dev/null 2>&1 || true
+  fi
+}
+
+# Rotate the log when it exceeds 2 MiB so diagnostic dumps stay bounded.
+rotate_log() {
+  [ -f "$LOG_FILE" ] || return 0
+  size=$(wc -c <"$LOG_FILE" 2>/dev/null || echo 0)
+  if [ "${size:-0}" -gt 2097152 ]; then
+    mv -f "$LOG_FILE" "$LOG_FILE.1" 2>/dev/null || true
+  fi
+}
+
+log_diagnostics() {
+  diag_stamp="$STATE_DIR/diag.stamp"
+  now=$(date +%s)
+  if [ -f "$diag_stamp" ]; then
+    last=$(cat "$diag_stamp" 2>/dev/null || echo 0)
+    if [ $((now - last)) -lt "$DIAG_COOLDOWN_SECS" ]; then
+      return 0
+    fi
+  fi
+  printf '%s\n' "$now" >"$diag_stamp"
+  log "diag: capturing memory, process, and recent system log context"
+  printf '%s\n' '--- sysctl swapusage ---'
+  sysctl vm.swapusage 2>&1 || true
+  printf '%s\n' '--- memory_pressure ---'
+  memory_pressure 2>&1 | head -n 25 || true
+  printf '%s\n' '--- top rss processes ---'
+  ps -axo pid,ppid,rss,etime,comm -m 2>&1 | head -n 15 || true
+  printf '%s\n' '--- unified log (last 1m) ---'
+  command log show --last 1m --style compact \
+    --predicate 'eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus" OR eventMessage CONTAINS[c] "SIGTERM" OR eventMessage CONTAINS[c] "SIGKILL" OR eventMessage CONTAINS[c] "claude" OR process == "memorystatus"' \
+    2>/dev/null | tail -n 30 || true
+  printf '%s\n' '--- end diag ---'
+}
+
+acquire_lock() {
+  lock_dir="$STATE_DIR/restart.lock"
+  i=0
+  while ! mkdir "$lock_dir" 2>/dev/null; do
+    if [ -f "$lock_dir/at" ]; then
+      lock_at=$(cat "$lock_dir/at" 2>/dev/null || echo 0)
+      now=$(date +%s)
+      if [ $((now - lock_at)) -gt 120 ]; then
+        rm -rf "$lock_dir" 2>/dev/null || true
+        continue
+      fi
+    fi
+    i=$((i + 1))
+    if [ "$i" -ge 120 ]; then
+      return 1
+    fi
+    sleep 0.5
+  done
+  date +%s >"$lock_dir/at"
+  return 0
+}
+
+release_lock() {
+  rm -rf "$STATE_DIR/restart.lock" 2>/dev/null || true
+}
+
+mkdir -p "$STATE_DIR"
+rotate_log
+
+id="${AOE_SESSION_ID:-}"
+profile="${AOE_PROFILE:-}"
+title="${AOE_SESSION_TITLE:-unknown}"
+old_status=$(printf '%s' "${AOE_OLD_STATUS:-}" | tr '[:upper:]' '[:lower:]')
+new_status=$(printf '%s' "${AOE_NEW_STATUS:-}" | tr '[:upper:]' '[:lower:]')
+
+if [ -z "$id" ] || [ -z "$profile" ]; then
+  log "skip: missing AOE_SESSION_ID or AOE_PROFILE (id=$id profile=$profile)"
+  exit 0
+fi
+
+short_id=$(printf '%s' "$id" | cut -c1-8)
+tmux_session=$(tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -m1 -- "_${short_id}\$" || true)
+pane_dead=""
+pane_status=""
+pane_time=""
+if [ -n "$tmux_session" ]; then
+  pane_info=$(tmux list-panes -t "$tmux_session:" -F '#{pane_dead} #{pane_dead_status} #{pane_dead_time}' 2>/dev/null | head -n 1 || true)
+  set -- $pane_info
+  pane_dead="${1:-}"
+  pane_status="${2:-}"
+  pane_time="${3:-}"
+fi
+
+log "event: profile=$profile id=$id title=$title old=$old_status new=$new_status tmux=${tmux_session:-none} pane_dead=${pane_dead:-none} exit=${pane_status:-none} dead_at=${pane_time:-none}"
+
+# Capture diagnostics whenever a pane dies from SIGTERM (143) or SIGKILL (137),
+# even if the session was not idle and will not be auto-restarted.
+if [ "$pane_dead" = "1" ] && { [ "$pane_status" = "143" ] || [ "$pane_status" = "137" ]; }; then
+  log_diagnostics
+fi
+
+# Only auto-restart idle sessions so interrupted turns or open questions remain visible.
+if [ "$old_status" != "idle" ]; then
+  log "skip: id=$id title=$title old_status=$old_status is not idle"
+  ping_peyk
+  exit 0
+fi
+
+if [ "$pane_dead" != "1" ] || { [ "$pane_status" != "143" ] && [ "$pane_status" != "137" ]; }; then
+  log "skip: id=$id title=$title pane_dead=${pane_dead:-none} exit=${pane_status:-none} does not match SIGTERM/SIGKILL"
+  ping_peyk
+  exit 0
+fi
+
+cooldown_file="$STATE_DIR/cooldown-$id"
+now=$(date +%s)
+if [ -f "$cooldown_file" ]; then
+  last=$(cat "$cooldown_file" 2>/dev/null || echo 0)
+  elapsed=$((now - last))
+  if [ "$elapsed" -lt "$COOLDOWN_SECS" ]; then
+    log "skip: id=$id title=$title cooldown active (${elapsed}s < ${COOLDOWN_SECS}s)"
+    ping_peyk
+    exit 0
+  fi
+fi
+
+if ! acquire_lock; then
+  log "skip: id=$id title=$title timed out waiting for restart lock"
+  ping_peyk
+  exit 0
+fi
+trap release_lock EXIT
+
+# Re-check cooldown and session status under the lock so parallel hooks or manual
+# intervention cannot trigger duplicate restarts.
+now=$(date +%s)
+if [ -f "$cooldown_file" ]; then
+  last=$(cat "$cooldown_file" 2>/dev/null || echo 0)
+  if [ $((now - last)) -lt "$COOLDOWN_SECS" ]; then
+    log "skip: id=$id title=$title cooldown active under lock"
+    ping_peyk
+    exit 0
+  fi
+fi
+
+cur_status=$(aoe -p "$profile" session show "$id" --json 2>/dev/null | jq -r '.status // ""' 2>/dev/null || true)
+if [ "$cur_status" != "error" ]; then
+  log "skip: id=$id title=$title current status is ${cur_status:-unknown}, not error"
+  ping_peyk
+  exit 0
+fi
+
+printf '%s\n' "$now" >"$cooldown_file"
+log "restarting: profile=$profile id=$id title=$title"
+if aoe -p "$profile" session restart "$id"; then
+  log "restarted: profile=$profile id=$id title=$title"
+else
+  log "failed: aoe session restart exited $? for id=$id title=$title"
+  ping_peyk
+  exit 1
+fi
+
+# Wait briefly for aoe to finish starting before pinging peyk so the board lands
+# on idle rather than staying on starting.
+i=0
+while [ "$i" -lt 20 ]; do
+  st=$(aoe -p "$profile" session show "$id" --json 2>/dev/null | jq -r '.status // ""' 2>/dev/null || true)
+  case "$st" in
+    starting|creating|"") sleep 1 ;;
+    *) log "settled: id=$id title=$title status=$st"; break ;;
+  esac
+  i=$((i + 1))
+done
+
+ping_peyk
