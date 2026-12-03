@@ -1,6 +1,8 @@
 import os
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -51,6 +53,7 @@ class AoeRecoverTest(unittest.TestCase):
         cooldown_secs=600,
         state_dir=None,
         log_file=None,
+        detach=False,
     ):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -91,6 +94,8 @@ class AoeRecoverTest(unittest.TestCase):
                 AOE_OLD_STATUS=old_status,
                 AOE_NEW_STATUS="Error",
             )
+            if detach:
+                return self.run_detached_like_aoe(env, calls), lfile.read_text()
             result = subprocess.run(
                 [str(SCRIPT), "--run"],
                 env=env,
@@ -100,6 +105,30 @@ class AoeRecoverTest(unittest.TestCase):
             )
             return result, calls.read_text().splitlines()
 
+    def run_detached_like_aoe(self, env, calls):
+        # aoe runs the hook as a process-group leader and SIGKILLs the group
+        # as soon as the hook exits.
+        hook = subprocess.Popen(
+            [str(SCRIPT)],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        self.assertEqual(0, hook.wait(timeout=10))
+        try:
+            os.killpg(hook.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            lines = calls.read_text().splitlines()
+            if "peyk ping" in lines:
+                return lines
+            time.sleep(0.1)
+        return calls.read_text().splitlines()
+
     def test_restarts_idle_session_killed_by_sigterm_and_logs_diag(self):
         result, calls = self.run_recover(old_status="Idle", pane_dead="1", pane_exit="143")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -108,6 +137,11 @@ class AoeRecoverTest(unittest.TestCase):
         self.assertIn("--- sysctl swapusage ---", result.stdout)
         self.assertIn("--- end diag ---", result.stdout)
         self.assertNotIn("invalid option", result.stderr)
+
+    def test_detached_worker_survives_aoe_killing_hook_process_group(self):
+        calls, log = self.run_recover(detach=True)
+        self.assertIn("aoe -p personal session restart e027c93d937647a4", calls, log)
+        self.assertIn("peyk ping", calls, log)
 
     def test_restarts_idle_session_killed_by_sigkill(self):
         result, calls = self.run_recover(old_status="idle", pane_dead="1", pane_exit="137")
