@@ -50,3 +50,7 @@
 - Never send Slack messages. Save every message as a draft for the user to send.
 
 - When drafting or sending a message in a one-person DM or a small group DM, post it at the top level, not as a thread reply.
+
+# Sending files to the user
+
+- When the user asks to be sent a file or to download it, run `~/code/personal/peyk/bin/peyk publish <path>` from the project directory and reply with the link it prints. Publish only files the user asked for.
